@@ -1,0 +1,485 @@
+-- phpMyAdmin SQL Dump
+-- version 5.2.1
+-- https://www.phpmyadmin.net/
+--
+-- Hôte : 127.0.0.1:3306
+-- Généré le : sam. 18 oct. 2025 à 10:33
+-- Version du serveur : 8.3.0
+-- Version de PHP : 8.2.18
+
+SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
+START TRANSACTION;
+SET time_zone = "+00:00";
+
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8mb4 */;
+
+--
+-- Base de données : `courriers`
+--
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `alerte`
+--
+
+DROP TABLE IF EXISTS `alerte`;
+CREATE TABLE IF NOT EXISTS `alerte` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `courrier_id` bigint NOT NULL,
+  `type` varchar(100) NOT NULL,
+  `etat` varchar(50) DEFAULT NULL,
+  `message` text,
+  `date_declenchement` datetime NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `alertes`
+--
+
+DROP TABLE IF EXISTS `alertes`;
+CREATE TABLE IF NOT EXISTS `alertes` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `courrier_id` bigint NOT NULL,
+  `type` varchar(100) NOT NULL,
+  `etat` varchar(50) DEFAULT NULL,
+  `message` text,
+  `date_declenchement` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_alertes_courrier` (`courrier_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `annotations`
+--
+
+DROP TABLE IF EXISTS `annotations`;
+CREATE TABLE IF NOT EXISTS `annotations` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `intitule` varchar(200) NOT NULL,
+  `description` text,
+  `niveau_urgence` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `courrier`
+--
+
+DROP TABLE IF EXISTS `courrier`;
+CREATE TABLE IF NOT EXISTS `courrier` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `reference` varchar(100) NOT NULL,
+  `objet` varchar(300) NOT NULL,
+  `type` enum('ENTRANT','SORTANT') NOT NULL,
+  `classification` enum('ORDINAIRE','CONFIDENTIEL') NOT NULL,
+  `expediteur` varchar(200) DEFAULT NULL,
+  `destinateur` varchar(200) DEFAULT NULL,
+  `service_concerne` varchar(200) DEFAULT NULL,
+  `date_reception` date DEFAULT NULL,
+  `date_envoi` date DEFAULT NULL,
+  `statut` enum('EN_ATTENTE','EN_COURS','EN_RETARD','TRAITE') NOT NULL,
+  `created_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `courriers`
+--
+
+DROP TABLE IF EXISTS `courriers`;
+CREATE TABLE IF NOT EXISTS `courriers` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `reference` varchar(100) NOT NULL,
+  `objet` varchar(300) NOT NULL,
+  `type` enum('ENTRANT','SORTANT') NOT NULL,
+  `classification` enum('ORDINAIRE','CONFIDENTIEL') NOT NULL DEFAULT 'ORDINAIRE',
+  `expediteur` varchar(200) DEFAULT NULL,
+  `destinateur` varchar(200) DEFAULT NULL,
+  `service_concerne` varchar(200) DEFAULT NULL,
+  `date_reception` date DEFAULT NULL,
+  `date_envoi` date DEFAULT NULL,
+  `statut` enum('EN_ATTENTE','EN_COURS','EN_RETARD','TRAITE') NOT NULL DEFAULT 'EN_ATTENTE',
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `reference` (`reference`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `historiques_statut`
+--
+
+DROP TABLE IF EXISTS `historiques_statut`;
+CREATE TABLE IF NOT EXISTS `historiques_statut` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `courrier_id` bigint NOT NULL,
+  `statut` enum('EN_ATTENTE','EN_COURS','EN_RETARD','TRAITE') NOT NULL,
+  `motif` varchar(300) DEFAULT NULL,
+  `change_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_hs_courrier` (`courrier_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `imputations`
+--
+
+DROP TABLE IF EXISTS `imputations`;
+CREATE TABLE IF NOT EXISTS `imputations` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `courrier_id` bigint NOT NULL,
+  `assigne_par_user` int DEFAULT NULL,
+  `assigne_a_user` int DEFAULT NULL,
+  `assigne_a_service` int DEFAULT NULL,
+  `date_affection` date DEFAULT NULL,
+  `date_debut` date DEFAULT NULL,
+  `date_fin` date DEFAULT NULL,
+  `commentaire` text,
+  `prioritaire` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  KEY `idx_imp_courrier` (`courrier_id`),
+  KEY `idx_imp_a_user` (`assigne_a_user`),
+  KEY `idx_imp_a_service` (`assigne_a_service`),
+  KEY `fk_imp_par_user` (`assigne_par_user`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `imputations_annotations`
+--
+
+DROP TABLE IF EXISTS `imputations_annotations`;
+CREATE TABLE IF NOT EXISTS `imputations_annotations` (
+  `imputation_id` bigint NOT NULL,
+  `annotation_id` int NOT NULL,
+  PRIMARY KEY (`imputation_id`,`annotation_id`),
+  KEY `fk_ia_ann` (`annotation_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `journaux_systeme`
+--
+
+DROP TABLE IF EXISTS `journaux_systeme`;
+CREATE TABLE IF NOT EXISTS `journaux_systeme` (
+  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `type_evenement` varchar(100) NOT NULL,
+  `message` text,
+  `date_creation` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `journaux_utilisateurs`
+--
+
+DROP TABLE IF EXISTS `journaux_utilisateurs`;
+CREATE TABLE IF NOT EXISTS `journaux_utilisateurs` (
+  `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
+  `utilisateur_id` int UNSIGNED NOT NULL,
+  `action` varchar(255) NOT NULL,
+  `adresse_ip` varchar(45) DEFAULT NULL,
+  `date_creation` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `fk_journal_utilisateur` (`utilisateur_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `liens_correspondants`
+--
+
+DROP TABLE IF EXISTS `liens_correspondants`;
+CREATE TABLE IF NOT EXISTS `liens_correspondants` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `courrier_id` bigint NOT NULL,
+  `intitule` varchar(200) NOT NULL,
+  `valeur` varchar(500) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_lc_courrier` (`courrier_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `notifications`
+--
+
+DROP TABLE IF EXISTS `notifications`;
+CREATE TABLE IF NOT EXISTS `notifications` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `destinataire` int NOT NULL,
+  `objet` varchar(200) NOT NULL,
+  `contenu` text,
+  `statut` enum('EN_ATTENTE','ENVOYE','ECHEC','LU') NOT NULL DEFAULT 'EN_ATTENTE',
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_notif_dest` (`destinataire`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `permission`
+--
+
+DROP TABLE IF EXISTS `permission`;
+CREATE TABLE IF NOT EXISTS `permission` (
+  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nom` varchar(190) NOT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `nom` (`nom`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `permissions`
+--
+
+DROP TABLE IF EXISTS `permissions`;
+CREATE TABLE IF NOT EXISTS `permissions` (
+  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nom` varchar(150) NOT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `nom` (`nom`)
+) ENGINE=InnoDB AUTO_INCREMENT=53 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+--
+-- Déchargement des données de la table `permissions`
+--
+
+INSERT INTO `permissions` (`id`, `nom`, `description`, `created_at`, `updated_at`) VALUES
+(1, 'courrier.creer_entrant', 'Créer un courrier entrant', '2025-10-13 14:26:49', '2025-10-13 14:26:49'),
+(2, 'courrier.creer_sortant', 'Créer un courrier sortant', '2025-10-13 14:26:49', '2025-10-13 14:26:49'),
+(3, 'courrier.lire', 'Lire/consulter un courrier', '2025-10-13 14:26:49', '2025-10-13 14:26:49'),
+(4, 'courrier.modifier', 'Modifier un courrier', '2025-10-13 14:26:49', '2025-10-13 14:26:49'),
+(5, 'courrier.supprimer', 'Supprimer un courrier', '2025-10-13 14:26:49', '2025-10-13 14:26:49'),
+(6, 'courrier.imputer', 'Imputer/affecter un courrier', '2025-10-13 14:26:49', '2025-10-13 14:26:49'),
+(7, 'courrier.recevoir', 'Accuser réception d’un courrier', '2025-10-13 14:26:49', '2025-10-13 14:26:49'),
+(8, 'courrier.traiter', 'Traiter un courrier', '2025-10-13 14:26:49', '2025-10-13 14:26:49'),
+(9, 'courrier.annoter', 'Annoter un courrier', '2025-10-13 14:26:49', '2025-10-13 14:26:49'),
+(10, 'courrier.valider_visa', 'Valider / apposer visa', '2025-10-13 14:26:49', '2025-10-13 14:26:49'),
+(11, 'courrier.archiver', 'Archiver un courrier', '2025-10-13 14:26:49', '2025-10-13 14:26:49'),
+(12, 'courrier.confidentiel_voir', 'Voir courrier confidentiel', '2025-10-13 14:26:49', '2025-10-13 14:26:49'),
+(13, 'service.creer', 'Créer un service', '2025-10-13 14:32:22', '2025-10-13 14:32:22'),
+(14, 'service.modifier', 'Modifier un service', '2025-10-13 14:32:22', '2025-10-13 14:32:22'),
+(15, 'service.supprimer', 'Supprimer un service', '2025-10-13 14:32:22', '2025-10-13 14:32:22'),
+(16, 'structure.voir', 'Voir la structure', '2025-10-13 14:32:22', '2025-10-13 14:32:22'),
+(17, 'service.affecter_agent', 'Affecter un agent à un service', '2025-10-13 14:32:22', '2025-10-13 14:32:22'),
+(18, 'service.retirer_agent', 'Retirer un agent d’un service', '2025-10-13 14:32:22', '2025-10-13 14:32:22'),
+(19, 'user.creer', 'Créer utilisateur', '2025-10-13 14:32:42', '2025-10-13 14:32:42'),
+(20, 'user.modifier', 'Modifier utilisateur', '2025-10-13 14:32:42', '2025-10-13 14:32:42'),
+(21, 'user.supprimer', 'Supprimer utilisateur', '2025-10-13 14:32:42', '2025-10-13 14:32:42'),
+(22, 'user.assigner_role', 'Assigner un rôle', '2025-10-13 14:32:42', '2025-10-13 14:32:42'),
+(23, 'user.voir', 'Voir la liste des utilisateurs', '2025-10-13 14:32:42', '2025-10-13 14:32:42'),
+(24, 'user.activer_compte', 'Activer/Désactiver un compte', '2025-10-13 14:32:42', '2025-10-13 14:32:42'),
+(25, 'user.gerer_profil', 'Gérer son profil personnel', '2025-10-13 14:32:42', '2025-10-13 14:32:42'),
+(33, 'rapport.generer', 'Générer un rapport', '2025-10-13 14:33:40', '2025-10-13 14:33:40'),
+(34, 'rapport.voir', 'Voir un rapport', '2025-10-13 14:33:40', '2025-10-13 14:33:40'),
+(35, 'rapport.exporter', 'Exporter un rapport', '2025-10-13 14:33:40', '2025-10-13 14:33:40'),
+(36, 'stats.voir', 'Voir statistiques', '2025-10-13 14:33:40', '2025-10-13 14:33:40'),
+(37, 'stats.filtrer', 'Filtrer statistiques', '2025-10-13 14:33:40', '2025-10-13 14:33:40'),
+(38, 'system.parametrer', 'Paramétrer le système', '2025-10-13 14:34:05', '2025-10-13 14:34:05'),
+(39, 'system.modeles_gerer', 'Gérer les modèles de documents', '2025-10-13 14:34:05', '2025-10-13 14:34:05'),
+(40, 'system.types_courrier_gerer', 'Gérer les types de courrier', '2025-10-13 14:34:05', '2025-10-13 14:34:05'),
+(41, 'system.sauvegarder', 'Sauvegarder les données', '2025-10-13 14:34:05', '2025-10-13 14:34:05'),
+(42, 'system.restaurer', 'Restaurer les données', '2025-10-13 14:34:05', '2025-10-13 14:34:05'),
+(43, 'system.journal_voir', 'Voir le journal système', '2025-10-13 14:34:05', '2025-10-13 14:34:05'),
+(44, 'courrier.historique_voir', 'Voir historique de traitement d’un courrier', '2025-10-13 14:34:57', '2025-10-13 14:34:57'),
+(45, 'securite.journal_connexion_voir', 'Voir journal des connexions', '2025-10-13 14:34:57', '2025-10-13 14:34:57'),
+(46, 'signature.electronique', 'Signer électroniquement', '2025-10-13 14:34:57', '2025-10-13 14:34:57'),
+(47, 'approbation.multi_niveaux', 'Approbation multi-niveaux', '2025-10-13 14:34:57', '2025-10-13 14:34:57'),
+(48, 'courrier.transmettre_externe', 'Transmettre un courrier externe', '2025-10-13 14:35:46', '2025-10-13 14:35:46'),
+(49, 'archives_papier.consulter', 'Consulter archives papier', '2025-10-13 14:35:46', '2025-10-13 14:35:46'),
+(50, 'courrier.imprimer', 'Imprimer un courrier', '2025-10-13 14:35:46', '2025-10-13 14:35:46'),
+(51, 'courrier.dupliquer', 'Dupliquer un courrier', '2025-10-13 14:35:46', '2025-10-13 14:35:46'),
+(52, 'courrier.changer_statut', 'Changer le statut d’un courrier', '2025-10-13 14:35:46', '2025-10-13 14:35:46');
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `pieces_jointes`
+--
+
+DROP TABLE IF EXISTS `pieces_jointes`;
+CREATE TABLE IF NOT EXISTS `pieces_jointes` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `courrier_id` bigint NOT NULL,
+  `chemin_fichier` varchar(500) NOT NULL,
+  `taille_octets` bigint DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_pj_courrier` (`courrier_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `roles`
+--
+
+DROP TABLE IF EXISTS `roles`;
+CREATE TABLE IF NOT EXISTS `roles` (
+  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nom` varchar(100) NOT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `nom` (`nom`)
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+--
+-- Déchargement des données de la table `roles`
+--
+
+INSERT INTO `roles` (`id`, `nom`, `description`, `created_at`, `updated_at`) VALUES
+(1, 'Agent de traitement', 'Reçoit, traite et annote les courriers', '2025-10-13 14:26:06', '2025-10-13 14:26:06'),
+(2, 'Chef de section', 'Supervise les agents, valide et peut réaffecter', '2025-10-13 14:26:06', '2025-10-13 14:26:06'),
+(3, 'Chef de division', 'Coordonne les sections, traçabilité/validation', '2025-10-13 14:26:06', '2025-10-13 14:26:06'),
+(4, 'Sous-directeur', 'Supervise divisions, valide/rejette propositions', '2025-10-13 14:26:06', '2025-10-13 14:26:06'),
+(5, 'Directeur général adjoint (DGA)', 'Validation de haut niveau', '2025-10-13 14:26:06', '2025-10-13 14:26:06'),
+(6, 'Directeur général (DG)', 'Validation finale et clôture', '2025-10-13 14:26:06', '2025-10-13 14:26:06'),
+(7, 'Chef du secrétariat', 'Centralise arrivées/départs, enregistre', '2025-10-13 14:26:06', '2025-10-13 14:26:06'),
+(8, 'Secrétaire', 'Enregistrement, classement, diffusion', '2025-10-13 14:26:06', '2025-10-13 14:26:06'),
+(9, 'Administrateur du système', 'Gestion configuration, utilisateurs, droits, sauvegardes', '2025-10-13 14:26:06', '2025-10-13 14:26:06');
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `roles_permissions`
+--
+
+DROP TABLE IF EXISTS `roles_permissions`;
+CREATE TABLE IF NOT EXISTS `roles_permissions` (
+  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,
+  `role_id` int UNSIGNED NOT NULL,
+  `permission_id` int UNSIGNED NOT NULL,
+  `date_creation` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_role_perm` (`role_id`,`permission_id`),
+  KEY `fk_rp_permission` (`permission_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+--
+-- Déchargement des données de la table `roles_permissions`
+--
+
+INSERT INTO `roles_permissions` (`id`, `role_id`, `permission_id`, `date_creation`) VALUES
+(1, 9, 1, '2025-10-13 14:51:05'),
+(2, 7, 1, '2025-10-13 14:51:05'),
+(3, 8, 1, '2025-10-13 14:51:05');
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `services`
+--
+
+DROP TABLE IF EXISTS `services`;
+CREATE TABLE IF NOT EXISTS `services` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `nom` varchar(120) NOT NULL,
+  `autorise_confidentiel` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `nom` (`nom`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `utilisateurs`
+--
+
+DROP TABLE IF EXISTS `utilisateurs`;
+CREATE TABLE IF NOT EXISTS `utilisateurs` (
+  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nom_utilisateur` varchar(100) NOT NULL,
+  `email` varchar(190) NOT NULL,
+  `mot_de_passe` varchar(255) NOT NULL,
+  `actif` tinyint(1) NOT NULL DEFAULT '1',
+  `role_id` int UNSIGNED NOT NULL,
+  `date_creation` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `date_modification` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `nom_utilisateur` (`nom_utilisateur`),
+  UNIQUE KEY `email` (`email`),
+  KEY `fk_utilisateur_role` (`role_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Structure de la table `utilisateurs_permissions`
+--
+
+DROP TABLE IF EXISTS `utilisateurs_permissions`;
+CREATE TABLE IF NOT EXISTS `utilisateurs_permissions` (
+  `utilisateur_id` int UNSIGNED NOT NULL,
+  `permission_id` int UNSIGNED NOT NULL,
+  PRIMARY KEY (`utilisateur_id`,`permission_id`),
+  KEY `fk_up_perm` (`permission_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+--
+-- Contraintes pour les tables déchargées
+--
+
+--
+-- Contraintes pour la table `journaux_utilisateurs`
+--
+ALTER TABLE `journaux_utilisateurs`
+  ADD CONSTRAINT `fk_journal_utilisateur` FOREIGN KEY (`utilisateur_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Contraintes pour la table `roles_permissions`
+--
+ALTER TABLE `roles_permissions`
+  ADD CONSTRAINT `fk_rp_permission` FOREIGN KEY (`permission_id`) REFERENCES `permissions` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_rp_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Contraintes pour la table `utilisateurs`
+--
+ALTER TABLE `utilisateurs`
+  ADD CONSTRAINT `fk_utilisateur_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+--
+-- Contraintes pour la table `utilisateurs_permissions`
+--
+ALTER TABLE `utilisateurs_permissions`
+  ADD CONSTRAINT `fk_up_perm` FOREIGN KEY (`permission_id`) REFERENCES `permissions` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_up_user` FOREIGN KEY (`utilisateur_id`) REFERENCES `utilisateurs` (`id`) ON DELETE CASCADE;
+COMMIT;
+
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
