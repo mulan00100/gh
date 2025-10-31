@@ -47,7 +47,7 @@ func main() {
 		protected.Use(middleware.AuthMiddleware())
 		{
 			protected.GET("/me", handlers.GetCurrentUser)
-			
+
 			protected.GET("/courriers", handlers.GetCourriers)
 			protected.POST("/courriers", handlers.CreateCourrier)
 			protected.GET("/courriers/:id", handlers.GetCourrierByID)
@@ -55,25 +55,25 @@ func main() {
 			protected.DELETE("/courriers/:id", handlers.DeleteCourrier)
 			protected.PATCH("/courriers/:id/statut", handlers.UpdateCourrierStatut)
 			protected.GET("/courriers/:id/historique", handlers.GetCourrierHistorique)
-			
+
 			protected.GET("/imputations", handlers.GetImputations)
 			protected.POST("/imputations", handlers.CreateImputation)
 			protected.PUT("/imputations/:id", handlers.UpdateImputation)
 			protected.DELETE("/imputations/:id", handlers.DeleteImputation)
-			
+
 			protected.GET("/services", handlers.GetServices)
 			protected.POST("/services", handlers.CreateService)
 			protected.PUT("/services/:id", handlers.UpdateService)
 			protected.DELETE("/services/:id", handlers.DeleteService)
-			
+
 			protected.GET("/users", handlers.GetUsers)
 			protected.GET("/roles", handlers.GetRoles)
-			
+
 			protected.GET("/notifications", handlers.GetNotifications)
 			protected.PATCH("/notifications/:id/read", handlers.MarkNotificationAsRead)
-			
+
 			protected.GET("/alertes", handlers.GetAlertes)
-			
+
 			protected.GET("/stats", handlers.GetStats)
 		}
 	}

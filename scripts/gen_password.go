@@ -5,7 +5,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-func main() {
+func generatePassword() {
 	password := "admin123"
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), 10)
 	if err != nil {
